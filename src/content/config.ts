@@ -26,6 +26,7 @@ const notesSchema = z.object({
     description: z.string().optional(),
     tags: z.array(z.string()).default([]),
     published: z.boolean().default(true),
+    pinned: z.boolean().default(false),
     category: z.string().optional(),
 });
 

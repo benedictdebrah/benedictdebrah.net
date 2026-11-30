@@ -7,7 +7,9 @@ const allNotes = await getCollection("notes", ({ data }) => {
     return data.published === true;
 });
 
-allNotes.sort((a, b) => {
+const pinnedNotes = allNotes.filter((note) => note.data.pinned);
+const regularNotes = allNotes.filter((note) => !note.data.pinned);
+regularNotes.sort((a, b) => {
     const dateA = a.data.date instanceof Date ? a.data.date : new Date(a.data.date);
     const dateB = b.data.date instanceof Date ? b.data.date : new Date(b.data.date);
     return dateB.getTime() - dateA.getTime();
@@ -16,7 +18,7 @@ allNotes.sort((a, b) => {
 // Get all unique tags
 const allTags = Array.from(
     new Set(
-        allNotes.flatMap((note) => note.data.tags || [])
+        regularNotes.flatMap((note) => note.data.tags || [])
     )
 ).sort();
 ---
@@ -24,9 +26,38 @@ const allTags = Array.from(
 <BaseLayout title="Notes | Benedict Debrah">
     <div class="max-w-4xl mx-auto">
         <header class="mb-8">
-            <h1 class="text-4xl font-cal mb-2 text-zinc-800 dark:text-zinc-100">Technical Notes</h1>
-            <p class="text-zinc-600 dark:text-zinc-400 font-light">A collection of technical notes, snippets, and learnings</p>
+            <h1 class="text-4xl font-cal mb-2 text-zinc-800 dark:text-zinc-100">Journal</h1>
+            <p class="text-zinc-600 dark:text-zinc-400 font-light">A day in my life for the next 365 days</p>
         </header>
+
+        {pinnedNotes.map(({ data, slug }) => {
+            const fullDate = data.date instanceof Date ? data.date : new Date(data.date);
+            return (
+                <div class="sticky top-4 z-20 mb-6 rounded-md border border-amber-300 bg-amber-50 p-4 shadow-sm ring-1 ring-amber-200 dark:border-amber-700 dark:bg-amber-950 dark:ring-amber-800">
+                    <a href={`/notes/${slug}`} class="block visited:text-fuchsia-700 dark:visited:text-fuchsia-400">
+                        <div class="mb-1 flex items-center gap-2">
+                            <h2 class="text-xl font-semibold text-zinc-800 dark:text-zinc-100">{data.title}</h2>
+                            <span class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                                Pinned
+                            </span>
+                        </div>
+                        {data.description && (
+                            <p class="mb-2 text-sm font-light text-zinc-600 dark:text-zinc-400">{data.description}</p>
+                        )}
+                    </a>
+                    <time
+                        class="text-sm font-light text-zinc-500 dark:text-zinc-400"
+                        datetime={fullDate.toISOString()}
+                    >
+                        {fullDate.toLocaleString("en-us", {
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                        })}
+                    </time>
+                </div>
+            );
+        })}
 
         <!-- Search and Filter Section -->
         <div class="mb-6 space-y-4">
@@ -84,14 +115,14 @@ const allTags = Array.from(
                     <option value="title-desc">Title Z-A</option>
                 </select>
                 <span id="results-count" class="text-zinc-500 dark:text-zinc-400 ml-auto">
-                    {allNotes.length} note{allNotes.length !== 1 ? "s" : ""}
+                    {regularNotes.length} note{regularNotes.length !== 1 ? "s" : ""}
                 </span>
             </div>
         </div>
 
         <!-- Notes List -->
         <ul id="notes-list" class="space-y-4">
-            {allNotes.map(({ data, slug }: { data: NotesType; slug: string }) => {
+            {regularNotes.map(({ data, slug }: { data: NotesType; slug: string }) => {
                 const fullDate: Date = data.date instanceof Date ? data.date : new Date(data.date);
                 const tags = data.tags || [];
                 return (
@@ -103,7 +134,9 @@ const allTags = Array.from(
                         data-date={fullDate.toISOString()}
                     >
                         <a href={`/notes/${slug}`} class="block visited:text-fuchsia-700 dark:visited:text-fuchsia-400">
-                            <h2 class="text-xl font-semibold mb-1 text-zinc-800 dark:text-zinc-100">{data.title}</h2>
+                            <div class="flex items-center gap-2 mb-1">
+                                <h2 class="text-xl font-semibold text-zinc-800 dark:text-zinc-100">{data.title}</h2>
+                            </div>
                             {data.description && (
                                 <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-2 font-light">{data.description}</p>
                             )}
@@ -195,7 +228,6 @@ const allTags = Array.from(
             return matchesTag && matchesSearch;
         });
 
-        // Sort
         visibleNotes.sort((a, b) => {
             switch (currentSort) {
                 case "date-desc":
@@ -216,7 +248,6 @@ const allTags = Array.from(
                     return 0;
             }
         });
-
         // Update display
         noteItems.forEach((item) => {
             item.style.display = visibleNotes.includes(item) ? "block" : "none";
@@ -287,4 +318,5 @@ const allTags = Array.from(
     .tag-filter.active {
         @apply bg-zinc-100 dark:bg-zinc-700 border-zinc-200 dark:border-zinc-600;
     }
+
 </style>
